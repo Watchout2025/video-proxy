@@ -29,10 +29,10 @@ app.use((req, res, next) => {
 
 app.get("/", (_req, res) => res.json({ status: "ok", usage: "/video  or  /video?url=<encoded upstream url>" }));
 
-app.get("/video", async (req, res) => {
+const handler = async (req, res) => {
   let target;
   try {
-    target = new URL(req.query.url || DEFAULT_TARGET);
+    target = new URL(req.targetUrl || req.query.url || DEFAULT_TARGET);
   } catch {
     return res.status(400).json({ error: "Invalid url" });
   }
@@ -69,6 +69,16 @@ app.get("/video", async (req, res) => {
     if (!res.headersSent) res.status(502).json({ error: "Upstream fetch failed", detail: err.message });
     else res.destroy();
   }
+};
+
+app.get("/video", handler);
+
+// Short form: /mkvdrama/<file>.mp4?sign=...&t=...  ->  upstream CDN with same path + query
+const UPSTREAM_ORIGIN = process.env.UPSTREAM_ORIGIN || "https://bcdnxw.hakunaymatata.com";
+app.get("/mkvdrama/:file", (req, res) => {
+  const qs = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
+  req.targetUrl = `${UPSTREAM_ORIGIN}/mkvdrama/${encodeURIComponent(req.params.file)}${qs}`;
+  handler(req, res);
 });
 
 app.listen(PORT, () => console.log(`Proxy listening on ${PORT}`));
