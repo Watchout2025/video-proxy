@@ -40,14 +40,27 @@ const handler = async (req, res) => {
     return res.status(403).json({ error: "Host not allowed" });
   }
 
+  // Mirrors the browser request. :authority/:method/:path/:scheme are set
+  // automatically by the HTTP client from the target URL.
   const headers = {
-    Origin: SPOOF_ORIGIN,
-    Referer: SPOOF_REFERER,
-    "User-Agent":
-      req.get("user-agent") ||
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    accept: "*/*",
+    "accept-encoding": "identity",
+    "accept-language": "en-US,en;q=0.9,hi;q=0.8",
+    origin: SPOOF_ORIGIN,
+    priority: "i",
+    referer: SPOOF_REFERER,
+    "sec-ch-ua": '"Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"',
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": '"Windows"',
+    "sec-fetch-dest": "video",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-site": "cross-site",
+    "user-agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
   };
-  if (req.headers.range) headers.Range = req.headers.range; // seeking support
+  // Seeking: pass through the player's own range / if-range values
+  if (req.headers.range) headers.range = req.headers.range;
+  if (req.headers["if-range"]) headers["if-range"] = req.headers["if-range"];
 
   const controller = new AbortController();
   res.on("close", () => controller.abort()); // stop upstream if client leaves
